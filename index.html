@@ -18,10 +18,15 @@
         <option value="finance">Финансовый</option>
         <option value="household">Бытовой</option>
       </select>
-      <select id="locale">
+      <select id="locale" aria-label="Локаль чисел">
         <option value="ru-RU">ru-RU</option>
         <option value="en-US">en-US</option>
       </select>
+      <select id="angleMode" aria-label="Режим углов">
+        <option value="rad">Радианы</option>
+        <option value="deg">Градусы</option>
+      </select>
+      <button id="installBtn" hidden>Установить</button>
       <button id="themeBtn">🌓 Тема</button>
     </div>
   </header>
@@ -30,7 +35,7 @@
     <section class="panel calc-panel">
       <label for="expr">Выражение</label>
       <input id="expr" placeholder="15% от 320 + √144" />
-      <p class="hint">Поддержка: проценты, √, степени, функции, единицы mm/cm/m/km, mg/g/kg, s/min/h.</p>
+      <p class="hint">Поддержка: проценты, √, степени, функции, единицы mm/cm/m/km, cm2/m2/km2, ml/l/m3, °C/°F/K, kg/g/mg, s/min/h, km/h.</p>
 
       <div class="calculator-grid" id="calcButtons">
         <button data-k="C" class="action">C</button>
@@ -75,7 +80,7 @@
     <section id="scientificPanel" class="panel hidden">
       <h2>Научные функции</h2>
       <div class="row wrap" id="sciButtons"></div>
-      <small>Поддержка: sin, cos, tan, sqrt, log, ln, abs, π, e, степени, проценты.</small>
+      <small>Поддержка: sin, cos, tan, sqrt, log, ln, abs, π, e, степени, проценты и режим градусов/радиан.</small>
     </section>
 
     <section id="financePanel" class="panel hidden">
