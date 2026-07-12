@@ -34,11 +34,11 @@
   <main>
     <section class="panel calc-panel">
       <label for="expr">Выражение</label>
-      <input id="expr" placeholder="15% от 320 + √144" />
-      <p class="hint">Поддержка: проценты, √, степени, функции, единицы mm/cm/m/km, cm2/m2/km2, ml/l/m3, °C/°F/K, kg/g/mg, s/min/h, km/h.</p>
+      <input id="expr" placeholder="15% от 320 + √144" autocomplete="off" aria-describedby="exprHint" />
+      <p class="hint" id="exprHint">Поддержка: проценты, √, степени, функции, уравнения, единицы mm/cm/m/km/in/ft/mile, cm2/m2/km2, ml/l/m3, °C/°F/K, kg/g/mg/oz/lb, s/min/h, km/h. Для целевой единицы используйте: <code>10 km + 500 m to km</code>.</p>
 
       <div class="calculator-grid" id="calcButtons">
-        <button data-k="C" class="action">C</button>
+        <button data-k="C" class="action" aria-label="Очистить">C</button>
         <button data-k="(" class="op">(</button>
         <button data-k=")" class="op">)</button>
         <button data-k="/" class="op">÷</button>
@@ -58,23 +58,28 @@
         <button data-k="3">3</button>
         <button data-k="+" class="op">+</button>
 
-        <button data-k="0" class="span2">0</button>
+        <button data-k="0">0</button>
         <button data-k=",">,</button>
+        <button data-k="⌫" aria-label="Удалить последний символ">←</button>
         <button data-k="=" class="equal">=</button>
       </div>
 
-      <div class="row">
+      <div class="row action-row">
         <button id="evalBtn">📌 Рассчитать</button>
         <button id="clearBtn">Очистить</button>
         <button id="shareBtn">Share-link</button>
+        <button id="copyResultBtn">Копировать результат</button>
         <button id="exportBtn">Экспорт CSV</button>
+        <button id="exportJsonBtn">Экспорт JSON</button>
+        <button id="exportImageBtn">Экспорт SVG</button>
+        <button id="printBtn">PDF/печать</button>
       </div>
-      <p id="result">📌 Результат: —</p>
+      <p id="result" aria-live="polite">📌 Результат: —</p>
       <details>
         <summary>🧮 Ход решения</summary>
         <pre id="explain"></pre>
       </details>
-      <p id="error" class="error"></p>
+      <p id="error" class="error" aria-live="assertive"></p>
     </section>
 
     <section id="scientificPanel" class="panel hidden">
@@ -86,30 +91,52 @@
     <section id="financePanel" class="panel hidden">
       <h2>Финансовый калькулятор (аннуитет)</h2>
       <div class="grid3">
-        <input id="loanAmount" type="number" placeholder="Сумма" />
-        <input id="loanRate" type="number" placeholder="% годовых" />
-        <input id="loanMonths" type="number" placeholder="Срок (мес.)" />
+        <label>Сумма кредита<input id="loanAmount" type="number" placeholder="Сумма" /></label>
+        <label>% годовых<input id="loanRate" type="number" placeholder="% годовых" /></label>
+        <label>Срок, мес.<input id="loanMonths" type="number" placeholder="Срок (мес.)" /></label>
       </div>
       <button id="loanCalc">Рассчитать платёж</button>
-      <p id="loanResult">📌 Платёж: —</p>
+      <p id="loanResult" aria-live="polite">📌 Платёж: —</p>
+      <h3>Депозит со сложным процентом</h3>
+      <div class="grid3">
+        <label>Сумма вклада<input id="depositAmount" type="number" placeholder="Сумма" /></label>
+        <label>% годовых<input id="depositRate" type="number" placeholder="% годовых" /></label>
+        <label>Срок, мес.<input id="depositMonths" type="number" placeholder="Срок" /></label>
+      </div>
+      <button id="depositCalc">Рассчитать депозит</button>
+      <p id="depositResult" aria-live="polite">📌 Доход: —</p>
     </section>
 
     <section id="householdPanel" class="panel hidden">
       <h2>Бытовые сценарии</h2>
       <div class="grid3">
-        <input id="vatBase" type="number" placeholder="Цена без НДС" />
-        <input id="vatRate" type="number" placeholder="НДС %" value="20" />
+        <label>Цена без НДС<input id="vatBase" type="number" placeholder="Цена без НДС" /></label>
+        <label>НДС %<input id="vatRate" type="number" placeholder="НДС %" value="20" /></label>
         <button id="vatCalc">Цена с НДС</button>
       </div>
       <p id="vatResult">—</p>
     </section>
 
     <section class="panel">
+      <h2>Шаблоны</h2>
+      <div class="row wrap">
+        <input id="templateName" placeholder="Название шаблона" aria-label="Название шаблона" />
+        <button id="saveTemplateBtn">Сохранить текущее выражение</button>
+      </div>
+      <ul id="templates" class="action-list"></ul>
+    </section>
+
+    <section class="panel">
       <h2>История</h2>
-      <ul id="history"></ul>
+      <div class="row wrap">
+        <input id="historySearch" placeholder="Поиск по истории" aria-label="Поиск по истории" />
+        <button id="clearHistoryBtn">Очистить историю</button>
+      </div>
+      <ul id="history" class="action-list"></ul>
     </section>
   </main>
 
   <script src="app.js"></script>
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 </body>
 </html>
