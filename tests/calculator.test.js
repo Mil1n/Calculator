@@ -17,11 +17,19 @@ assert.equal(calculate('2(3 + 4)').rendered, '14');
 assert.equal(calculate('1 l + 500 ml').rendered, '1.5 l');
 assert.equal(calculate('36 km/h').rendered, '10 m/s');
 assert.equal(calculate('32 F').rendered, '0 °C');
+assert.equal(calculate('10 km + 500 m to km').rendered, '10.5 km');
+assert.equal(calculate('1 mile to km').rendered, '1.609344 km');
+assert.equal(calculate('1 lb to kg').rendered, '0.45359237 kg');
+assert.equal(calculate('212 F to c').rendered, '100 °C');
+assert.equal(calculate('x^2 - 5x + 6 = 0').rendered, 'x₁ = 2; x₂ = 3');
 
 state.angle = 'deg';
 approx(calculate('sin(30)', { angle: 'deg' }).result, 0.5);
 
 assert.throws(() => calculate('1 kg + 1 m'), /Нельзя смешивать/);
 assert.throws(() => calculate('alert(1)'), /Неизвестная функция/);
+assert.throws(() => calculate('1 / 0'), /Деление на ноль/);
+assert.throws(() => calculate('(1 + 2'), /Несбалансированные скобки/);
+assert.throws(() => calculate('x^2 + 1 = 0'), /Нет действительных решений/);
 
 console.log('calculator tests passed');
