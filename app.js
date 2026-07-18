@@ -1,10 +1,10 @@
 const hasDocument = typeof document !== 'undefined';
 const $ = (id) => document.getElementById(id);
 const DEFAULT_TEMPLATES = [
-  { name: 'Скидка 15% от 320', expr: '320 - 15% от 320' },
-  { name: 'Площадь комнаты', expr: '20 m2 to m2' },
-  { name: 'Километры в метры', expr: '10 km + 500 m to km' },
-  { name: 'Квадратное уравнение', expr: 'x^2 - 5x + 6 = 0' }
+  { name: 'Скидка 15% от 320', expr: '320 - 15% от 320', category: 'Финансы' },
+  { name: 'Площадь комнаты', expr: '20 m2 to m2', category: 'Быт' },
+  { name: 'Километры в метры', expr: '10 km + 500 m to km', category: 'Единицы' },
+  { name: 'Квадратное уравнение', expr: 'x^2 - 5x + 6 = 0', category: 'Учёба' }
 ];
 const state = {
   history: hasDocument ? JSON.parse(localStorage.getItem('calc_history') || '[]') : [],
@@ -72,6 +72,13 @@ function saveHistory(){ if (hasDocument) localStorage.setItem('calc_history', JS
 function saveTemplates(){ if (hasDocument) localStorage.setItem('calc_templates', JSON.stringify(state.templates)); }
 function escapeHtml(value){ return String(value).replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char])); }
 function showToast(message){ if (!hasDocument) return; const toast = $('toast'); toast.textContent = message; toast.hidden = false; clearTimeout(showToast.timer); showToast.timer = setTimeout(() => { toast.hidden = true; }, 2200); }
+function buildHistoryCsv(history){ return 'expr,result,created_at\n' + history.map(h => `${JSON.stringify(h.expr)},${JSON.stringify(h.result)},${JSON.stringify(h.at || '')}`).join('\n'); }
+function buildHistoryJson(history){ return JSON.stringify(history, null, 2); }
+function serializeTemplates(templates){ return JSON.stringify(templates, null, 2); }
+function importTemplatesData(raw){ const parsed = JSON.parse(raw); if (!Array.isArray(parsed)) throw new Error('Файл шаблонов должен содержать массив.'); return parsed.map((item, index) => { if (!item || !item.name || !item.expr) throw new Error(`Шаблон #${index + 1} должен содержать name и expr.`); return { name: String(item.name), expr: String(item.expr), category: String(item.category || 'Мои') }; }); }
+function validateExpressionPreview(raw){ if (!raw.trim()) return { ok: true, message: 'Введите выражение — здесь появится нормализованная формула.' }; const { expr, notes } = parseLocaleInput(raw); const balance = [...expr].reduce((acc, char) => acc + (char === '(' ? 1 : char === ')' ? -1 : 0), 0); if (balance !== 0) return { ok: false, message: 'Проверьте скобки: количество открывающих и закрывающих не совпадает.' }; return { ok: true, message: `${notes.length ? `${notes.join(' ')} ` : ''}Будет рассчитано как: ${expr}` }; }
+function insertAtCursor(input, value){ const start = input.selectionStart ?? input.value.length, end = input.selectionEnd ?? input.value.length; input.value = `${input.value.slice(0, start)}${value}${input.value.slice(end)}`; const next = start + value.length; input.setSelectionRange?.(next, next); input.focus?.(); }
+function removeAtCursor(input){ const start = input.selectionStart ?? input.value.length, end = input.selectionEnd ?? input.value.length; if (start !== end) { input.value = `${input.value.slice(0, start)}${input.value.slice(end)}`; input.setSelectionRange?.(start, start); return; } if (start > 0) { input.value = `${input.value.slice(0, start - 1)}${input.value.slice(start)}`; input.setSelectionRange?.(start - 1, start - 1); } }
 function renderHistory(){
   if (!hasDocument) return;
   const query = ($('historySearch')?.value || '').toLowerCase();
@@ -80,7 +87,7 @@ function renderHistory(){
 }
 function renderTemplates(){
   if (!hasDocument) return;
-  $('templates').innerHTML = state.templates.map((t, index) => `<li><button class="linklike" data-template="${index}"><strong>${escapeHtml(t.name)}</strong><span>${escapeHtml(t.expr)}</span></button><button class="icon" aria-label="Удалить шаблон ${escapeHtml(t.name)}" data-delete-template="${index}">×</button></li>`).join('');
+  $('templates').innerHTML = state.templates.map((t, index) => `<li><button class="linklike" data-template="${index}"><strong>${escapeHtml(t.name)}</strong><span>${escapeHtml(t.category || 'Мои')} · ${escapeHtml(t.expr)}</span></button><button class="icon" aria-label="Редактировать шаблон ${escapeHtml(t.name)}" data-edit-template="${index}">✎</button><button class="icon" aria-label="Удалить шаблон ${escapeHtml(t.name)}" data-delete-template="${index}">×</button></li>`).join('');
 }
 
 function parseLocaleInput(expr){
@@ -237,17 +244,19 @@ if (hasDocument) {
   }
   function setMode(mode){ state.mode = mode; $('scientificPanel').classList.toggle('hidden', mode !== 'scientific'); $('financePanel').classList.toggle('hidden', mode !== 'finance'); $('householdPanel').classList.toggle('hidden', mode !== 'household'); localStorage.setItem('calc_mode', mode); }
   function fillSci(){ const keys = ['sin(', 'cos(', 'tan(', 'sqrt(', 'log(', 'ln(', 'abs(', 'π', 'e', '^', '√', '%']; $('sciButtons').innerHTML = keys.map(k => `<button data-k="${k}">${k}</button>`).join(''); $('sciButtons').onclick = (e)=>{ if (e.target.dataset.k) $('expr').value += e.target.dataset.k; }; }
-  function clearAll(){ $('expr').value=''; $('result').textContent='📌 Результат: —'; $('explain').textContent=''; $('error').textContent=''; }
+  function clearAll(){ $('expr').value=''; $('result').textContent='📌 Результат: —'; $('explain').textContent=''; $('error').textContent=''; updatePreview(); }
+  function updatePreview(){ const preview = validateExpressionPreview($('expr').value); $('preview').textContent = preview.message; $('preview').classList.toggle('error', !preview.ok); }
   $('evalBtn').onclick = evaluate; $('clearBtn').onclick = clearAll; $('mode').onchange = (e)=> setMode(e.target.value);
   $('locale').value = state.locale; $('locale').onchange = (e)=>{ state.locale = e.target.value; localStorage.setItem('calc_locale', state.locale); };
   $('angleMode').value = state.angle; $('angleMode').onchange = (e)=>{ state.angle = e.target.value; localStorage.setItem('calc_angle', state.angle); };
   $('themeBtn').onclick = ()=>{ state.theme = state.theme === 'dark' ? 'light':'dark'; document.documentElement.classList.toggle('dark', state.theme==='dark'); localStorage.setItem('calc_theme', state.theme); };
-  $('calcButtons').onclick = (e)=>{ const key = e.target.dataset.k; if (!key) return; if (key === '=') return evaluate(); if (key === 'C') return clearAll(); if (key === '⌫') $('expr').value = $('expr').value.slice(0, -1); else $('expr').value += key; $('expr').focus(); };
-  $('expr').addEventListener('keydown', (e)=>{ if (e.key === 'Enter') evaluate(); });
+  $('calcButtons').onclick = (e)=>{ const key = e.target.dataset.k; if (!key) return; if (key === '=') return evaluate(); if (key === 'C') return clearAll(); if (key === '⌫') removeAtCursor($('expr')); else insertAtCursor($('expr'), key); updatePreview(); };
+  $('expr').addEventListener('keydown', (e)=>{ if (e.key === 'Enter') evaluate(); if (e.key === 'Escape') clearAll(); }); $('expr').addEventListener('input', updatePreview);
   $('shareBtn').onclick = async ()=>{ const url = new URL(location.href); url.searchParams.set('expr', $('expr').value); url.searchParams.set('locale', state.locale); url.searchParams.set('mode', state.mode); url.searchParams.set('angle', state.angle); url.searchParams.set('theme', state.theme); url.searchParams.set('auto', '1'); await navigator.clipboard.writeText(url.toString()); showToast('Ссылка скопирована'); };
   $('copyResultBtn').onclick = async ()=>{ await navigator.clipboard.writeText($('result').textContent.replace('📌 Результат: ', '')); showToast('Результат скопирован'); };
-  $('exportBtn').onclick = ()=>{ const csv = 'expr,result,created_at\n' + state.history.map(h => `${JSON.stringify(h.expr)},${JSON.stringify(h.result)},${JSON.stringify(h.at || '')}`).join('\n'); const blob = new Blob([csv], {type:'text/csv'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'calculator-history.csv'; a.click(); URL.revokeObjectURL(a.href); };
-  $('exportJsonBtn').onclick = ()=>{ const blob = new Blob([JSON.stringify(state.history, null, 2)], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'calculator-history.json'; a.click(); URL.revokeObjectURL(a.href); };
+  $('copyMarkdownBtn').onclick = async ()=>{ const text = `## Расчёт\n\n- Выражение: \`${$('expr').value || '—'}\`\n- ${$('result').textContent}\n\n\`\`\`text\n${$('explain').textContent || 'Ход решения пока пуст.'}\n\`\`\``; await navigator.clipboard.writeText(text); showToast('Markdown скопирован'); };
+  $('exportBtn').onclick = ()=>{ const csv = buildHistoryCsv(state.history); const blob = new Blob([csv], {type:'text/csv'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'calculator-history.csv'; a.click(); URL.revokeObjectURL(a.href); };
+  $('exportJsonBtn').onclick = ()=>{ const blob = new Blob([buildHistoryJson(state.history)], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'calculator-history.json'; a.click(); URL.revokeObjectURL(a.href); };
   $('exportImageBtn').onclick = ()=>{ const text = `${$('result').textContent}\n\n${$('explain').textContent || $('expr').value}`; const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520"><rect width="100%" height="100%" rx="24" fill="#0f172a"/><foreignObject x="40" y="40" width="820" height="440"><pre xmlns="http://www.w3.org/1999/xhtml" style="color:#e2e8f0;font:20px system-ui;white-space:pre-wrap">${escapeHtml(text)}</pre></foreignObject></svg>`; const blob = new Blob([svg], {type:'image/svg+xml'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'calculator-result.svg'; a.click(); URL.revokeObjectURL(a.href); };
   $('printBtn').onclick = ()=> window.print();
   $('loanCalc').onclick = ()=>{ const P = Number($('loanAmount').value), annual = Number($('loanRate').value)/100, n = Number($('loanMonths').value); const r = annual/12; if (!P || !n) return $('loanResult').textContent = 'Введите корректные параметры.'; const pay = r === 0 ? P/n : (P*r)/(1-Math.pow(1+r,-n)); const total = pay * n; $('loanResult').textContent = `📌 Платёж: ${fmt(pay)} / мес · Итого: ${fmt(total)} · Переплата: ${fmt(total - P)}`; };
@@ -255,11 +264,13 @@ if (hasDocument) {
   $('vatCalc').onclick = ()=>{ const base = Number($('vatBase').value), rate = Number($('vatRate').value)/100; $('vatResult').textContent = `📌 С НДС: ${fmt(base*(1+rate))} · НДС: ${fmt(base*rate)}`; };
   $('history').onclick = (e)=>{ const btn = e.target.closest('button'); if (!btn) return; const i = Number(btn.dataset.i); if (btn.dataset.action === 'reuse') { $('expr').value = state.history[i].expr; evaluate(); } if (btn.dataset.action === 'delete') { state.history.splice(i, 1); saveHistory(); renderHistory(); } };
   $('historySearch').oninput = renderHistory; $('clearHistoryBtn').onclick = ()=>{ state.history = []; saveHistory(); renderHistory(); };
-  $('templates').onclick = (e)=>{ const use = e.target.closest('[data-template]'), del = e.target.closest('[data-delete-template]'); if (use) { $('expr').value = state.templates[Number(use.dataset.template)].expr; evaluate(); } if (del) { state.templates.splice(Number(del.dataset.deleteTemplate), 1); saveTemplates(); renderTemplates(); } };
-  $('saveTemplateBtn').onclick = ()=>{ const expr = $('expr').value.trim(); if (!expr) return; state.templates.unshift({ name: $('templateName').value.trim() || expr, expr }); $('templateName').value = ''; saveTemplates(); renderTemplates(); showToast('Шаблон сохранён'); };
+  $('templates').onclick = (e)=>{ const use = e.target.closest('[data-template]'), edit = e.target.closest('[data-edit-template]'), del = e.target.closest('[data-delete-template]'); if (use) { $('expr').value = state.templates[Number(use.dataset.template)].expr; updatePreview(); evaluate(); } if (edit) { const i = Number(edit.dataset.editTemplate); const current = state.templates[i]; const name = prompt('Название шаблона', current.name); if (name === null) return; const expr = prompt('Выражение шаблона', current.expr); if (expr === null || !expr.trim()) return; state.templates[i] = { ...current, name: name.trim() || expr.trim(), expr: expr.trim(), category: current.category || 'Мои' }; saveTemplates(); renderTemplates(); } if (del) { state.templates.splice(Number(del.dataset.deleteTemplate), 1); saveTemplates(); renderTemplates(); } };
+  $('saveTemplateBtn').onclick = ()=>{ const expr = $('expr').value.trim(); if (!expr) return; state.templates.unshift({ name: $('templateName').value.trim() || expr, expr, category: $('templateCategory').value }); $('templateName').value = ''; saveTemplates(); renderTemplates(); showToast('Шаблон сохранён'); };
+  $('exportTemplatesBtn').onclick = ()=>{ const blob = new Blob([serializeTemplates(state.templates)], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'calculator-templates.json'; a.click(); URL.revokeObjectURL(a.href); };
+  $('importTemplatesFile').onchange = async (e)=>{ const file = e.target.files[0]; if (!file) return; try { state.templates = importTemplatesData(await file.text()); saveTemplates(); renderTemplates(); showToast('Шаблоны импортированы'); } catch (error) { $('error').textContent = `Ошибка: ${error.message}`; } finally { e.target.value = ''; } };
   let deferredInstallPrompt; window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); deferredInstallPrompt = event; $('installBtn').hidden = false; });
   $('installBtn').onclick = async () => { if (!deferredInstallPrompt) return; deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; $('installBtn').hidden = true; };
-  (function init(){ const params = new URLSearchParams(location.search); state.locale = params.get('locale') || state.locale; state.angle = params.get('angle') || state.angle; state.theme = params.get('theme') || state.theme; state.mode = params.get('mode') || localStorage.getItem('calc_mode') || state.mode; document.documentElement.classList.toggle('dark', state.theme==='dark'); $('locale').value = state.locale; $('angleMode').value = state.angle; $('mode').value = state.mode; renderHistory(); renderTemplates(); fillSci(); setMode(state.mode); const qExpr = params.get('expr'); if (qExpr) $('expr').value = qExpr; if (qExpr && params.get('auto') === '1') evaluate(); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); })();
+  (function init(){ const params = new URLSearchParams(location.search); state.locale = params.get('locale') || state.locale; state.angle = params.get('angle') || state.angle; state.theme = params.get('theme') || state.theme; state.mode = params.get('mode') || localStorage.getItem('calc_mode') || state.mode; document.documentElement.classList.toggle('dark', state.theme==='dark'); $('locale').value = state.locale; $('angleMode').value = state.angle; $('mode').value = state.mode; renderHistory(); renderTemplates(); fillSci(); setMode(state.mode); updatePreview(); const qExpr = params.get('expr'); if (qExpr) { $('expr').value = qExpr; updatePreview(); } if (qExpr && params.get('auto') === '1') evaluate(); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); })();
 }
 
-if (typeof module !== 'undefined') module.exports = { calculate, parseLocaleInput, evaluateMathExpression, solveLinearEquation, state, unitFactors };
+if (typeof module !== 'undefined') module.exports = { calculate, parseLocaleInput, evaluateMathExpression, solveLinearEquation, state, unitFactors, buildHistoryCsv, buildHistoryJson, serializeTemplates, importTemplatesData, validateExpressionPreview };

@@ -35,6 +35,7 @@
     <section class="panel calc-panel">
       <label for="expr">Выражение</label>
       <input id="expr" placeholder="15% от 320 + √144" autocomplete="off" aria-describedby="exprHint" />
+      <p id="preview" class="preview" aria-live="polite">Введите выражение — здесь появится нормализованная формула.</p>
       <p class="hint" id="exprHint">Поддержка: проценты, √, степени, функции, уравнения, единицы mm/cm/m/km/in/ft/mile, cm2/m2/km2, ml/l/m3, °C/°F/K, kg/g/mg/oz/lb, s/min/h, km/h. Для целевой единицы используйте: <code>10 km + 500 m to km</code>.</p>
 
       <div class="calculator-grid" id="calcButtons">
@@ -69,6 +70,7 @@
         <button id="clearBtn">Очистить</button>
         <button id="shareBtn">Share-link</button>
         <button id="copyResultBtn">Копировать результат</button>
+        <button id="copyMarkdownBtn">Копировать Markdown</button>
         <button id="exportBtn">Экспорт CSV</button>
         <button id="exportJsonBtn">Экспорт JSON</button>
         <button id="exportImageBtn">Экспорт SVG</button>
@@ -121,7 +123,16 @@
       <h2>Шаблоны</h2>
       <div class="row wrap">
         <input id="templateName" placeholder="Название шаблона" aria-label="Название шаблона" />
+        <select id="templateCategory" aria-label="Категория шаблона">
+          <option>Мои</option>
+          <option>Финансы</option>
+          <option>Быт</option>
+          <option>Учёба</option>
+          <option>Единицы</option>
+        </select>
         <button id="saveTemplateBtn">Сохранить текущее выражение</button>
+        <button id="exportTemplatesBtn">Экспорт шаблонов</button>
+        <label class="file-button">Импорт шаблонов<input id="importTemplatesFile" type="file" accept="application/json" /></label>
       </div>
       <ul id="templates" class="action-list"></ul>
     </section>

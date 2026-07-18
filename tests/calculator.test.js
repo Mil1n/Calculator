@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { calculate, state } = require('../app.js');
+const { calculate, state, buildHistoryCsv, buildHistoryJson, serializeTemplates, importTemplatesData, validateExpressionPreview } = require('../app.js');
 
 function approx(actual, expected, epsilon = 1e-10) {
   assert.ok(Math.abs(actual - expected) < epsilon, `${actual} is not close to ${expected}`);
@@ -31,5 +31,14 @@ assert.throws(() => calculate('alert(1)'), /Неизвестная функци�
 assert.throws(() => calculate('1 / 0'), /Деление на ноль/);
 assert.throws(() => calculate('(1 + 2'), /Несбалансированные скобки/);
 assert.throws(() => calculate('x^2 + 1 = 0'), /Нет действительных решений/);
+
+const history = [{ expr: '1+1', result: '2', at: '2026-07-18T00:00:00.000Z' }];
+assert.equal(buildHistoryCsv(history), 'expr,result,created_at\n\"1+1\",\"2\",\"2026-07-18T00:00:00.000Z\"');
+assert.deepEqual(JSON.parse(buildHistoryJson(history)), history);
+const templates = importTemplatesData(serializeTemplates([{ name: 'Test', expr: '2+2', category: 'Мои' }]));
+assert.deepEqual(templates, [{ name: 'Test', expr: '2+2', category: 'Мои' }]);
+assert.throws(() => importTemplatesData('[{\"name\":\"Broken\"}]'), /name и expr/);
+assert.equal(validateExpressionPreview('(1 + 2').ok, false);
+assert.equal(validateExpressionPreview('1,5 + 2').ok, true);
 
 console.log('calculator tests passed');
