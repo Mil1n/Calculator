@@ -1,25 +1,45 @@
-const CACHE = 'calculator-v4';
-const ASSETS = ['.', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg'];
+const PREFIX = 'calculator-' + self.registration.scope + '-';
+const CACHE = PREFIX + 'v5';
+const ASSETS = [
+  'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg',
+  'fonts/manrope-cyrillic.woff2', 'fonts/manrope-latin.woff2',
+  'src/decimal.js', 'src/ui.js', 'src/dom.js', 'src/notation.js', 'src/math.js', 'src/units.js',
+  'src/equations.js', 'src/parser.js', 'src/templates.js', 'src/history.js',
+  'src/library.js', 'src/pages.js', 'src/finance.js', 'src/graph.js'
+];
+const files = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll([...files].map(url => new Request(url, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if ((key.startsWith(PREFIX) && key !== CACHE) || key === 'calculator-v4') await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE).then(cache => cache.put(event.request, copy));
+  const url = new URL(event.request.url);
+  url.search = '';
+  if (url.href === self.registration.scope) url.pathname += 'index.html';
+  if (!files.has(url.href)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const response = await fetch(event.request);
+      if (response.ok && !response.redirected) await cache.put(url.href, response.clone());
       return response;
-    }).catch(() => caches.match('index.html')))
-  );
+    } catch {
+      return (await cache.match(url.href)) || Response.error();
+    }
+  })());
 });

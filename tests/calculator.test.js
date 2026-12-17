@@ -1,5 +1,5 @@
-const assert = require('node:assert/strict');
-const { calculate, state, buildHistoryCsv, buildHistoryJson, serializeTemplates, importTemplatesData, validateExpressionPreview } = require('../app.js');
+import assert from 'node:assert/strict';
+import { calculate, state, buildHistoryCsv, buildHistoryJson, serializeTemplates, importTemplatesData, validateExpressionPreview } from '../app.js';
 
 function approx(actual, expected, epsilon = 1e-10) {
   assert.ok(Math.abs(actual - expected) < epsilon, `${actual} is not close to ${expected}`);

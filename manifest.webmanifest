@@ -3,8 +3,8 @@
   "short_name": "Calc",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0b1220",
-  "theme_color": "#0f172a",
+  "background_color": "#f5f6fb",
+  "theme_color": "#6746ed",
   "icons": [
     {
       "src": "icon.svg",
@@ -13,6 +13,6 @@
       "purpose": "any maskable"
     }
   ],
-  "description": "Smart Math Assistant with offline support",
+  "description": "Калькулятор с графиками, формулами и блокнотом. Работает офлайн.",
   "scope": "."
 }
