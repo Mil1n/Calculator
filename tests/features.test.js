@@ -43,3 +43,13 @@ test('finance covers a zero rate, annuity, monthly interest, VAT and invalid ter
   assert.throws(() => finance('loan', 1, 0, 1.5));
   assert.throws(() => finance('loan', 1, 0, 0));
 });
+
+test('notebook transfer preserves lines and spreadsheet export uses text for formulas', async () => {
+  const { buildNotebookCsv, parseNotebookText, csvField } = await import('../src/history.js');
+  assert.deepEqual(parseNotebookText('\uFEFFa=1\r\na*2\n'), ['a=1','a*2','']);
+  assert.throws(() => parseNotebookText('x'.repeat(4097)), RangeError);
+  assert.throws(() => parseNotebookText('x\n'.repeat(201)), RangeError);
+  assert.equal(csvField('=1+1'), '"\'=1+1"');
+  assert.equal(csvField('  @SUM(1)'), '"\'  @SUM(1)"');
+  assert.match(buildNotebookCsv(['a=1','a*2'],[{ rendered:'1' },{rendered:'2'}]), /"2","a\*2","2",""/);
+});
