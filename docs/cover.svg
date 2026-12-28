@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="240" viewBox="0 0 1200 240">
-  <title>Calculator 2.0 — Калькулятор, графики и блокнот</title>
+  <title>Calculator — MIL1N Math Studio</title>
   <defs>
     <linearGradient id="night" x2="1" y2=".35">
       <stop stop-color="#16172b"/><stop offset="1" stop-color="#2a215f"/>
@@ -37,9 +37,9 @@
     </g>
     <g font-family="Inter, Arial, sans-serif">
       <text x="146" y="118" fill="#fff" font-weight="700" font-size="64" letter-spacing="-2.7">Calculator</text>
-      <rect x="474" y="74" width="72" height="40" rx="12" fill="#453880"/>
-      <text x="510" y="103" font-size="25" font-weight="700" text-anchor="middle" fill="#dbd0ff">2.0</text>
-      <text x="62" y="176" font-size="26" fill="#d4d1f6">Вычисления, графики и блокнот</text>
+      <rect x="474" y="74" width="104" height="40" rx="12" fill="#453880"/>
+      <text x="526" y="101" font-size="18" font-weight="700" text-anchor="middle" fill="#dbd0ff">STUDIO</text>
+      <text x="62" y="176" font-size="26" fill="#d4d1f6">Формулы · графики · инженерная лаборатория</text>
     </g>
   </g>
 </svg>
