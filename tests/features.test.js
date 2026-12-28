@@ -53,3 +53,12 @@ test('notebook transfer preserves lines and spreadsheet export uses text for for
   assert.equal(csvField('  @SUM(1)'), '"\'  @SUM(1)"');
   assert.match(buildNotebookCsv(['a=1','a*2'],[{ rendered:'1' },{rendered:'2'}]), /"2","a\*2","2",""/);
 });
+
+test('notebook function table evaluates local assignments using the safe parser', async () => {
+ const { notebookFunction }=await import('../src/math.js');
+ const rows=notebookFunction(['a=2','b=a+1'],'a*x+b',0,2,3);
+ assert.deepEqual(rows,[{x:0,y:3},{x:1,y:5},{x:2,y:7}]);
+ assert.ok(Number.isNaN(notebookFunction([],'1/x',-1,1,3)[1].y));
+ assert.throws(()=>notebookFunction([],'alert(x)',0,1,3));
+ assert.throws(()=>notebookFunction([],'x',0,1,102));
+});
